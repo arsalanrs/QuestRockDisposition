@@ -32,13 +32,16 @@ const helpRequest =
   helpRaw === 1 ||
   helpRaw === "1";
 
-/** Must match picklist labels in Shape CRM */
+/**
+ * Must match Shape Lead Status picklist EXACTLY (Settings → fields / your list).
+ * Only disposition slugs we use in email + portal:
+ */
 const STATUS_TO_SHAPE_LEAD_STATUS = {
   first_call_appt: "First Call Appointment Scheduled",
   pitch_appt: "Pitch Appointment Scheduled",
-  turndown: "Turndown / Bad Lead",
-  missed_appt: "Missed Appointment — Rescheduling",
-  not_contacted: "Not Contacted / Did Not Advance",
+  turndown: "Turndown",
+  missed_appt: "Missed Appt - Rescheduling",
+  not_contacted: "Not Contacted",
   help_requested: "Contacted",
 };
 

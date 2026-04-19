@@ -188,7 +188,7 @@ const email_html = `<!DOCTYPE html>
 <tr><td style="padding:20px 40px 32px 40px;">
 <p style="margin:0 0 16px 0;font-size:11px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:1.5px;">Hold / Urgent</p>
 <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td width="49%" style="padding-right:6px;"><a href="${link("not_contacted")}" style="display:block;background-color:#EA580C;color:#ffffff;text-decoration:none;padding:16px 18px;border-radius:10px;font-size:13px;font-weight:700;line-height:1.4;border-left:4px solid #C2410C;"><span style="font-size:16px;display:block;margin-bottom:4px;">&#x23F8;&#xFE0F;</span>Not Contacted<br><span style="font-weight:400;font-size:12px;opacity:0.8;">Did Not Advance</span></a></td>
+<td width="49%" style="padding-right:6px;"><a href="${link("not_contacted")}" style="display:block;background-color:#EA580C;color:#ffffff;text-decoration:none;padding:16px 18px;border-radius:10px;font-size:13px;font-weight:700;line-height:1.4;border-left:4px solid #C2410C;"><span style="font-size:16px;display:block;margin-bottom:4px;">&#x23F8;&#xFE0F;</span>Not Contacted<br><span style="font-weight:400;font-size:12px;opacity:0.8;">Sets Shape: Not Contacted</span></a></td>
 <td width="49%" style="padding-left:6px;"><a href="${link("help_requested")}" style="display:block;background-color:#7C3AED;color:#ffffff;text-decoration:none;padding:16px 18px;border-radius:10px;font-size:13px;font-weight:700;line-height:1.4;border-left:4px solid #6D28D9;"><span style="font-size:16px;display:block;margin-bottom:4px;">&#x1F6A8;</span>Help Requested<br><span style="font-weight:400;font-size:12px;opacity:0.8;">Needs Assistance</span></a></td>
 </tr></table></td></tr>
 </table>

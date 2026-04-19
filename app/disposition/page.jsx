@@ -34,7 +34,7 @@ const STATUS_MAP = {
     categoryColor: "#16A34A",
   },
   turndown: {
-    label: "Turndown / Bad Lead",
+    label: "Turndown",
     short: "Turndown",
     color: "#DC2626",
     light: "#FEF2F2",
@@ -45,7 +45,7 @@ const STATUS_MAP = {
     categoryColor: "#DC2626",
   },
   missed_appt: {
-    label: "Missed Appointment — Rescheduling",
+    label: "Missed Appt - Rescheduling",
     short: "Missed Appt",
     color: "#B91C1C",
     light: "#FEF2F2",
@@ -56,7 +56,7 @@ const STATUS_MAP = {
     categoryColor: "#DC2626",
   },
   not_contacted: {
-    label: "Not Contacted / Did Not Advance",
+    label: "Not Contacted",
     short: "Not Contacted",
     color: "#EA580C",
     light: "#FFF7ED",

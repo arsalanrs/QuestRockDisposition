@@ -91,9 +91,9 @@ return {
  * const statusToShape = {
  *   first_call_appt: { leadStatus: "First Call Appointment Scheduled" },
  *   pitch_appt: { leadStatus: "Pitch Appointment Scheduled" },
- *   turndown: { leadStatus: "Turndown / Bad Lead" },
- *   missed_appt: { leadStatus: "Missed Appointment — Rescheduling" },
- *   not_contacted: { leadStatus: "Not Contacted / Did Not Advance" },
+ *   turndown: { leadStatus: "Turndown" },
+ *   missed_appt: { leadStatus: "Missed Appt - Rescheduling" },
+ *   not_contacted: { leadStatus: "Not Contacted" },
  *   help_requested: { leadStatus: "Contacted", launchFileHelpRequests: "Help Requested" },
  * };
  *

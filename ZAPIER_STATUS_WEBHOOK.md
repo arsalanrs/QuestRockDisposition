@@ -17,14 +17,16 @@ Your Next.js page POSTs to the **Catch Hook** URL set as `NEXT_PUBLIC_WEBHOOK_ST
 
 ## Status slug → Shape **Lead Status** value
 
-| `status` (slug) | Shape Lead Status |
+| `status` (slug) | Shape Lead Status (exact picklist) |
 |-------------------|-------------------|
 | `first_call_appt` | First Call Appointment Scheduled |
 | `pitch_appt` | Pitch Appointment Scheduled |
-| `turndown` | Turndown / Bad Lead |
-| `missed_appt` | Missed Appointment — Rescheduling |
-| `not_contacted` | Not Contacted / Did Not Advance |
+| `turndown` | Turndown |
+| `missed_appt` | Missed Appt - Rescheduling |
+| `not_contacted` | Not Contacted |
 | `help_requested` | **Contacted** |
+
+Optional tweaks in Code if you prefer different picklist rows: use **Bad Lead** instead of **Turndown** for `turndown`, or **Did Not Advance** instead of **Not Contacted** for `not_contacted`.
 
 ## Purple button (`help_requested`)
 
