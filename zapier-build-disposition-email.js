@@ -1,26 +1,25 @@
 /**
- * ZAPIER — Step after assign-owner (e.g. step 9): build disposition email in one shot
+ * ZAPIER — Step 9: build disposition email HTML + recipient (one Code step)
+ * Step 10: send with Gmail (recommended) or "Email by Zapier"
  *
- * Add a "Code by Zapier" step and paste THIS ENTIRE FILE as the code.
+ * Paste THIS ENTIRE FILE into Code by Zapier → Run Javascript.
  *
- * INPUT DATA (map from previous steps):
- *   lead_id              → Shape Response Lead Id OR search result recordId
- *   lead_firstname       → from create/search lead (e.g. MIHAI)
- *   lead_lastname        → from create/search lead (e.g. MARTENIUC)
- *   lead_phone           → digits or formatted (e.g. 6785106426)
- *   accepted_by_name     → Zoom "Payload Object Accepted By Name" (who answered)
- *   base_url             → https://your-app.vercel.app  (NO trailing slash)
+ * INPUT DATA — map these keys (names must match exactly):
+ *   lead_id              → Shape "Response Lead Id" or search step recordId
+ *   lead_firstname       → first name from create/update lead (also accepts: firstname)
+ *   lead_lastname        → last name (also accepts: lastname)
+ *   lead_phone           → digits ok (also from Zoom caller number)
+ *   accepted_by_name     → Zoom "Payload Object Accepted By Name"
+ *   base_url             → Your Vercel URL, e.g. https://quest-rock-disposition.vercel.app (NO trailing slash)
  *
  * Optional:
- *   call_time            → any string for the header (defaults to ISO time from date_time_utc or "now")
- *   date_time_utc        → Zoom Payload Object Date Time (used if call_time not set)
+ *   call_time            → overrides header time string
+ *   date_time_utc        → Zoom "Payload Object Date Time" if call_time empty
  *
- * OUTPUT (use in Email by Zapier):
- *   email_html           → Body: "HTML" — paste field as whole body
- *   email_to             → To Address
- *   email_subject        → Subject
+ * OUTPUT — Gmail: To = email_to, Subject = email_subject, Body = email_body (turn "Body is HTML" ON)
+ *          Email by Zapier: same; use email_html or email_body (identical)
  *
- * Then: Email by Zapier → To = email_to, Subject = email_subject, Body = email_html (HTML on)
+ * Tip: Prefer Gmail so mail comes from your @questrock.com account (connect Gmail in Zapier first).
  */
 
 function normalizeName(s) {
@@ -31,6 +30,14 @@ function normalizeName(s) {
 }
 
 const q = (v) => encodeURIComponent(String(v ?? ""));
+
+function escapeHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 /** Same people as assign-owner-by-name; add aliases if Zoom spelling differs */
 const LO_ROWS = [
@@ -80,8 +87,10 @@ for (const row of LO_ROWS) {
 }
 
 const lead_id = inputData.lead_id;
-const fn = String(inputData.lead_firstname || "").trim();
-const ln = String(inputData.lead_lastname || "").trim();
+const fn = String(
+  inputData.lead_firstname || inputData.firstname || ""
+).trim();
+const ln = String(inputData.lead_lastname || inputData.lastname || "").trim();
 const lead_phone = String(inputData.lead_phone || "").replace(/\D/g, "");
 const rawAnswerer = inputData.accepted_by_name || "";
 const base_url = String(inputData.base_url || "").replace(/\/$/, "");
@@ -101,6 +110,8 @@ if (!lo) {
 }
 
 const lead_name = [fn, ln].filter(Boolean).join(" ") || "Unknown Caller";
+const lead_name_safe = escapeHtml(lead_name);
+const lo_display_safe = escapeHtml(lo.display);
 const nameParts = lead_name.split(/\s+/).filter(Boolean);
 const initials =
   nameParts.length >= 2
@@ -149,13 +160,13 @@ const email_html = `<!DOCTYPE html>
 <div style="width:44px;height:44px;border-radius:50%;background-color:#111827;display:inline-block;text-align:center;line-height:44px;">
 <span style="font-size:15px;font-weight:700;color:#ffffff;">${initials.toUpperCase()}</span></div></td>
 <td style="vertical-align:middle;">
-<p style="margin:0 0 2px 0;font-size:15px;font-weight:700;color:#111827;">${lead_name}</p>
+<p style="margin:0 0 2px 0;font-size:15px;font-weight:700;color:#111827;">${lead_name_safe}</p>
 <p style="margin:0;font-size:13px;color:#6B7280;">${lead_phone}</p></td>
 </tr></table></td>
 <td width="1" style="background-color:#E5E7EB;">&nbsp;</td>
 <td width="30%" style="padding-left:20px;padding-right:16px;">
 <p style="margin:0 0 2px 0;font-size:10px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:1px;">Assigned To</p>
-<p style="margin:0;font-size:14px;font-weight:600;color:#111827;">${lo.display}</p></td>
+<p style="margin:0;font-size:14px;font-weight:600;color:#111827;">${lo_display_safe}</p></td>
 <td width="1" style="background-color:#E5E7EB;">&nbsp;</td>
 <td width="28%" style="padding-left:20px;">
 <p style="margin:0 0 2px 0;font-size:10px;font-weight:700;color:#9CA3AF;text-transform:uppercase;letter-spacing:1px;">Lead ID</p>
@@ -196,6 +207,7 @@ const email_subject = `Disposition: ${lead_name} (#${lead_id})`;
 
 return {
   email_html,
+  email_body: email_html,
   email_to: lo.email,
   email_subject,
   debug_lo_id: lo.id,

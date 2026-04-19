@@ -1,0 +1,52 @@
+# Status webhook Zap (disposition page → Shape)
+
+Your Next.js page POSTs to the **Catch Hook** URL set as `NEXT_PUBLIC_WEBHOOK_STATUS`.
+
+## Payload from the app (JSON)
+
+| Field | Example | Notes |
+|--------|---------|--------|
+| `leadId` | `36642` | Shape lead id |
+| `status` | `first_call_appt` | Slug — see mapping below |
+| `lo` | `nsmith` | Short LO id |
+| `loName` | `Nikkolas Smith` | Display |
+| `leadName` | `MIHAI MARTENIUC` | From email link |
+| `leadPhone` | `6785106426` | Digits |
+| `timestamp` | ISO string | When the page fired |
+| `helpRequest` | `true` | **Only** when `status` is `help_requested` |
+
+## Status slug → Shape **Lead Status** value
+
+| `status` (slug) | Shape Lead Status |
+|-------------------|-------------------|
+| `first_call_appt` | First Call Appointment Scheduled |
+| `pitch_appt` | Pitch Appointment Scheduled |
+| `turndown` | Turndown / Bad Lead |
+| `missed_appt` | Missed Appointment — Rescheduling |
+| `not_contacted` | Not Contacted / Did Not Advance |
+| `help_requested` | **Contacted** |
+
+## Purple button (`help_requested`)
+
+Updates **two** fields:
+
+1. **Lead Status** → `Contacted`
+2. **Launch File Help Requests** (or your exact field name) → `Help Requested`
+
+Use Zapier **Paths** on `needs_second_shape_field` = `yes` vs `no`, or two sequential Shape steps.
+
+## Zap outline
+
+1. **Trigger:** Webhooks by Zapier — **Catch Hook** (use the same URL as in Vercel `NEXT_PUBLIC_WEBHOOK_STATUS`).
+2. **Code by Zapier:** paste `zapier-disposition-status-map.js` and map Input Data from the trigger (`leadId`, `status`, `lo`, `helpRequest`, etc.).
+3. **Update lead in Shape** (choose what you use today):
+   - **Shape** app on Zapier, if it exposes Lead Status / custom fields, **or**
+   - **Webhooks by Zapier** → custom `POST` to `secure-api.setshape.com` if your account documents an update-lead endpoint (same auth style as search/assign).
+
+4. For **help_requested** only: second action (or second field in one API call) to set **Launch File Help Requests** to `Help Requested`.
+
+## Test
+
+Open a disposition URL from your email (or construct one) and confirm the Zap runs and Shape shows the expected Lead Status.
+
+If labels differ slightly in your Shape tenant, edit the strings in `zapier-disposition-status-map.js` to match **exactly** (picklist spelling).

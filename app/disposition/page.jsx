@@ -2,12 +2,9 @@
 
 import { useEffect, useState, useRef } from "react";
 
-const WEBHOOK_STATUS =
-  process.env.NEXT_PUBLIC_WEBHOOK_STATUS ||
-  "https://hooks.zapier.com/hooks/catch/12042550/ujiz9dt/";
-const WEBHOOK_NOTE =
-  process.env.NEXT_PUBLIC_WEBHOOK_NOTE ||
-  "https://hooks.zapier.com/hooks/catch/12042550/ujiz5ug/";
+/** Same-origin API proxies → Zapier (avoids CORS blocking browser POST to hooks.zapier.com) */
+const API_STATUS = "/api/disposition/status";
+const API_NOTE = "/api/disposition/note";
 
 function statusStorageKey(leadId, status, lo) {
   return `shapeDispositionStatus:v1:${leadId}:${status}:${lo}`;
@@ -146,7 +143,7 @@ export default function DispositionPage() {
     if (hasFired.current) return;
     hasFired.current = true;
 
-    fetch(WEBHOOK_STATUS, {
+    fetch(API_STATUS, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -183,7 +180,7 @@ export default function DispositionPage() {
     if (!note.trim() || noteSubmitted || noteLoading || !params) return;
     setNoteLoading(true);
     try {
-      const r = await fetch(WEBHOOK_NOTE, {
+      const r = await fetch(API_NOTE, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

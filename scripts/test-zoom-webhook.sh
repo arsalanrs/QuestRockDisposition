@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # Test payload for Zapier Catch Hook (Zoom-style).
 #
-# Who-picked-up-the-call is payload.object.accepted_by.name (NOT callee_name —
-# callee is often the queue/line name). Override for your LO:
-#   ACCEPTED_BY_NAME='Jessica Sherard' ACCEPTED_BY_EXT='11801' ./scripts/test-zoom-webhook.sh
+# This sample models: caller = Nikkolas Smith, callee = Arsalan Rashid,
+# accepted_by = Nikkolas Smith (same as caller when he answered / picked up).
+# Override: ACCEPTED_BY_NAME=... ACCEPTED_BY_EXT=... ./scripts/test-zoom-webhook.sh
 set -euo pipefail
 
 WEBHOOK_URL="${WEBHOOK_URL:-https://hooks.zapier.com/hooks/catch/12042550/ujttkak/}"
 CALLER_NUMBER="${CALLER_NUMBER:-+17735559876}"
-ACCEPTED_BY_NAME="${ACCEPTED_BY_NAME:-Nikk Smith}"
-ACCEPTED_BY_EXT="${ACCEPTED_BY_EXT:-11814}"
+CALLER_NAME="${CALLER_NAME:-Nikkolas Smith}"
+CALLEE_NAME="${CALLEE_NAME:-Arsalan Rashid}"
+ACCEPTED_BY_NAME="${ACCEPTED_BY_NAME:-Nikkolas Smith}"
+ACCEPTED_BY_EXT="${ACCEPTED_BY_EXT:-11815}"
 
 curl -sS -X POST "$WEBHOOK_URL" \
   -H "Content-Type: application/json" \
@@ -28,10 +30,10 @@ curl -sS -X POST "$WEBHOOK_URL" \
       "date_time": "2025-11-10T16:06:44Z",
       "caller_number": "${CALLER_NUMBER}",
       "caller_number_type": 2,
-      "caller_name": "Nikkolas Smith",
+      "caller_name": "${CALLER_NAME}",
       "callee_number": "11802",
       "callee_number_type": 1,
-      "callee_name": "Arsalan Rashid",
+      "callee_name": "${CALLEE_NAME}",
       "owner": {
         "type": "callQueue",
         "id": "F_xnzRauThG9Lt3sZmhA4g",
