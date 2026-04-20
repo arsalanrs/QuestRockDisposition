@@ -22,7 +22,10 @@ export async function POST(request) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const res = await forwardJsonToZapier(webhookUrl, body);
+  // Do not put `note` on the URL — long text can exceed max URL length and break the request.
+  const res = await forwardJsonToZapier(webhookUrl, body, {
+    excludeFromQuery: ["note"],
+  });
 
   if (!res.ok) {
     const text = await res.text().catch(() => "");

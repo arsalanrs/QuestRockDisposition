@@ -11,9 +11,10 @@
  * Optional (purple / help flow only — confirm names in Shape API docs):
  *   shape_launch_help_field → JSON field name for “Launch File Help Requests”
  *                             If empty, only Lead Status (mstrstatus1) is updated for help_requested.
+ *   shape_update_lead_url   → override full URL (default below)
  */
 
-const API_URL = "https://secure-api.setshape.com/api/update/lead/info";
+const DEFAULT_UPDATE_URL = "https://secure.setshape.com/api/update/lead/info";
 
 const STATUS_TO_SHAPE_LEAD_STATUS = {
   first_call_appt: "First Call Appointment Scheduled",
@@ -52,8 +53,11 @@ if (!status || !STATUS_TO_SHAPE_LEAD_STATUS[status]) {
 
 const shape_lead_status = STATUS_TO_SHAPE_LEAD_STATUS[status];
 
-async function postUpdate(payload) {
-  const response = await fetch(API_URL, {
+const apiUrl =
+  String(inputData.shape_update_lead_url || "").trim() || DEFAULT_UPDATE_URL;
+
+async function postUpdate(url, payload) {
+  const response = await fetch(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json; charset=utf-8",
@@ -82,7 +86,7 @@ return (async () => {
     mstrstatus1: shape_lead_status,
   };
 
-  const first = await postUpdate(payload1);
+  const first = await postUpdate(apiUrl, payload1);
 
   let second = null;
   if (status === "help_requested" && launchHelpField) {
@@ -90,11 +94,8 @@ return (async () => {
       leadid,
       [launchHelpField]: HELP_LAUNCH_FILE_VALUE,
     };
-    second = await postUpdate(payload2);
+    second = await postUpdate(apiUrl, payload2);
   }
-
-  const allOk =
-    first.ok && (!second || second.ok);
 
   if (!first.ok) {
     return {
@@ -121,6 +122,7 @@ return (async () => {
 
   return {
     success: true,
+    shape_update_url_used: apiUrl,
     shape_response: first.data,
     shape_second_response: second ? second.data : null,
     disposition_status_slug: status,

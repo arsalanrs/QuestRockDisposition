@@ -114,6 +114,7 @@ export default function DispositionPage() {
   const [note, setNote] = useState("");
   const [noteSubmitted, setNoteSubmitted] = useState(false);
   const [noteError, setNoteError] = useState(false);
+  const [noteErrorMessage, setNoteErrorMessage] = useState("");
   const [noteLoading, setNoteLoading] = useState(false);
   const hasFired = useRef(false);
 
@@ -179,6 +180,8 @@ export default function DispositionPage() {
   const handleSubmit = async () => {
     if (!note.trim() || noteSubmitted || noteLoading || !params) return;
     setNoteLoading(true);
+    setNoteError(false);
+    setNoteErrorMessage("");
     try {
       const r = await fetch(API_NOTE, {
         method: "POST",
@@ -194,9 +197,19 @@ export default function DispositionPage() {
           timestamp: new Date().toISOString(),
         }),
       });
-      r.ok ? setNoteSubmitted(true) : setNoteError(true);
+      if (r.ok) {
+        setNoteSubmitted(true);
+      } else {
+        const data = await r.json().catch(() => ({}));
+        setNoteError(true);
+        setNoteErrorMessage(
+          [data.error, data.detail].filter(Boolean).join(" — ") ||
+            `Request failed (${r.status})`
+        );
+      }
     } catch {
       setNoteError(true);
+      setNoteErrorMessage("Network error — check connection or try again.");
     } finally {
       setNoteLoading(false);
     }
@@ -579,6 +592,11 @@ export default function DispositionPage() {
               >
                 <p style={{ margin: 0, fontSize: 13, color: "#B91C1C" }}>
                   ⚠ Failed to save the note. Please try again.
+                  {noteErrorMessage ? (
+                    <span style={{ display: "block", marginTop: 8, fontSize: 12, color: "#991B1B" }}>
+                      {noteErrorMessage}
+                    </span>
+                  ) : null}
                 </p>
               </div>
             )}

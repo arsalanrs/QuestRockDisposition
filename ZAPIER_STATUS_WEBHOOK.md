@@ -43,7 +43,7 @@ Use Zapier **Paths** on `needs_second_shape_field` = `yes` vs `no`, or two seque
 2. **Code by Zapier:** paste `zapier-disposition-status-map.js` and map Input Data from the trigger (`leadId`, `status`, `lo`, `helpRequest`, etc.).
 3. **Update lead in Shape** (choose what you use today):
    - **Shape** app on Zapier, if it exposes Lead Status / custom fields, **or**
-   - **Webhooks by Zapier** → custom `POST` to `secure-api.setshape.com` if your account documents an update-lead endpoint (same auth style as search/assign).
+   - **Code** (`zapier-shape-update-lead-from-disposition.js`) → `POST` to **`https://secure.setshape.com/api/update/lead/info`** (not `secure-api` — that host returned 404 for this path). Other endpoints (search/assign) may still use `secure-api.setshape.com` per Shape docs.
 
 4. For **help_requested** only: second action (or second field in one API call) to set **Launch File Help Requests** to `Help Requested`.
 
