@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { forwardJsonToZapier } from "../../../../lib/forward-to-zapier";
+import { buildDispositionStatusEmail } from "../../../../lib/disposition-status-email";
 
 /**
- * Server-side proxy to Zapier status Catch Hook (avoids browser CORS blocking
- * direct POSTs from your Vercel domain to hooks.zapier.com).
+ * LO picked a status on disposition page → Zapier (Shape update + notify Sam/Arsalan/Nikk).
  */
 export async function POST(request) {
   const webhookUrl =
@@ -23,7 +23,24 @@ export async function POST(request) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const res = await forwardJsonToZapier(webhookUrl, body);
+  const email = buildDispositionStatusEmail({
+    leadId: body.leadId,
+    status: body.status,
+    loName: body.loName,
+    leadName: body.leadName,
+    leadPhone: body.leadPhone,
+    timestamp: body.timestamp,
+  });
+
+  const payload = {
+    ...body,
+    ...email,
+    source: "quest-rock-disposition",
+  };
+
+  const res = await forwardJsonToZapier(webhookUrl, payload, {
+    excludeFromQuery: ["email_html", "email_body"],
+  });
 
   if (!res.ok) {
     const text = await res.text().catch(() => "");

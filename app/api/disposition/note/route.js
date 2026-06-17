@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { forwardJsonToZapier } from "../../../../lib/forward-to-zapier";
+import { buildDispositionNoteEmail } from "../../../../lib/disposition-note-email";
 
 /**
- * Server-side proxy to Zapier note Catch Hook (same CORS rationale as status).
+ * LO submitted a note on disposition page → Zapier (Shape note + notify Sam/Arsalan/Nikk).
  */
 export async function POST(request) {
   const webhookUrl =
@@ -22,9 +23,24 @@ export async function POST(request) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  // Do not put `note` on the URL — long text can exceed max URL length and break the request.
-  const res = await forwardJsonToZapier(webhookUrl, body, {
-    excludeFromQuery: ["note"],
+  const email = buildDispositionNoteEmail({
+    leadId: body.leadId,
+    status: body.status,
+    loName: body.loName,
+    leadName: body.leadName,
+    leadPhone: body.leadPhone,
+    note: body.note,
+    timestamp: body.timestamp,
+  });
+
+  const payload = {
+    ...body,
+    ...email,
+    source: "quest-rock-disposition",
+  };
+
+  const res = await forwardJsonToZapier(webhookUrl, payload, {
+    excludeFromQuery: ["note", "email_html", "email_body"],
   });
 
   if (!res.ok) {
