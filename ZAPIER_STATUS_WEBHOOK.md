@@ -52,3 +52,7 @@ Use Zapier **Paths** on `needs_second_shape_field` = `yes` vs `no`, or two seque
 Open a disposition URL from your email (or construct one) and confirm the Zap runs and Shape shows the expected Lead Status.
 
 If labels differ slightly in your Shape tenant, edit the strings in `zapier-disposition-status-map.js` to match **exactly** (picklist spelling).
+
+## CRM / System ID
+
+The transcript-style code you shared only sent **`lead_id`** + **`notes_sidebar`** + **`Authorization`**, not a separate CRM id. Shape may still require a **system id** for some endpoints — use the same value as **Response System Id** from postlead (e.g. `20931`) or **Settings → API Integrations**. In `zapier-shape-update-lead-from-disposition.js` and `zapier-shape-post-disposition-note.js`, map **`shape_crm_id`** (or `system_id` / `crm_id`) in Input Data; the scripts add **`systemid`** to the JSON body when set. Confirm the exact field name in Shape’s OpenAPI doc.

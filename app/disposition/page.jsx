@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 
-/** Same-origin API proxies → Zapier (avoids CORS blocking browser POST to hooks.zapier.com) */
-const API_STATUS = "/api/disposition/status";
-const API_NOTE = "/api/disposition/note";
+/** Submit status + note → inbound API (Shape + Call Tracker + admin email). */
+const API_SUBMIT = "/api/disposition/submit";
 
-function statusStorageKey(leadId, status, lo) {
-  return `shapeDispositionStatus:v1:${leadId}:${status}:${lo}`;
+function submitStorageKey(leadId, status, lo) {
+  return `shapeDispositionSubmit:v1:${leadId}:${status}:${lo}`;
 }
 
 const STATUS_MAP = {
@@ -109,73 +108,29 @@ function Spinner({ color }) {
 
 export default function DispositionPage() {
   const [params, setParams] = useState(null);
-  const [statusFired, setStatusFired] = useState(false);
-  const [statusError, setStatusError] = useState(false);
   const [note, setNote] = useState("");
   const [noteSubmitted, setNoteSubmitted] = useState(false);
   const [noteError, setNoteError] = useState(false);
   const [noteErrorMessage, setNoteErrorMessage] = useState("");
   const [noteLoading, setNoteLoading] = useState(false);
-  const hasFired = useRef(false);
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     const lo = p.get("lo") || "unknown";
-    setParams({
+    const next = {
       leadId: p.get("leadId") || "N/A",
       status: p.get("status") || "unknown",
       lo,
       leadName: p.get("leadName") || "Unknown Caller",
       leadPhone: p.get("leadPhone") || "N/A",
       loName: p.get("loName") || LO_LOOKUP[lo] || p.get("lo") || "Unknown LO",
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!params) return;
-
-    const key = statusStorageKey(params.leadId, params.status, params.lo);
+    };
+    setParams(next);
+    const key = submitStorageKey(next.leadId, next.status, next.lo);
     if (typeof window !== "undefined" && window.sessionStorage.getItem(key) === "1") {
-      setStatusFired(true);
-      hasFired.current = true;
-      return;
+      setNoteSubmitted(true);
     }
-
-    if (hasFired.current) return;
-    hasFired.current = true;
-
-    fetch(API_STATUS, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        leadId: params.leadId,
-        status: params.status,
-        lo: params.lo,
-        loName: params.loName,
-        leadName: params.leadName,
-        leadPhone: params.leadPhone,
-        timestamp: new Date().toISOString(),
-        ...(params.status === "help_requested" && { helpRequest: true }),
-      }),
-    })
-      .then((r) => {
-        if (r.ok) {
-          setStatusFired(true);
-          try {
-            window.sessionStorage.setItem(key, "1");
-          } catch {
-            /* ignore quota / private mode */
-          }
-        } else {
-          setStatusError(true);
-          hasFired.current = false;
-        }
-      })
-      .catch(() => {
-        setStatusError(true);
-        hasFired.current = false;
-      });
-  }, [params]);
+  }, []);
 
   const handleSubmit = async () => {
     if (!note.trim() || noteSubmitted || noteLoading || !params) return;
@@ -183,7 +138,7 @@ export default function DispositionPage() {
     setNoteError(false);
     setNoteErrorMessage("");
     try {
-      const r = await fetch(API_NOTE, {
+      const r = await fetch(API_SUBMIT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -195,16 +150,25 @@ export default function DispositionPage() {
           leadPhone: params.leadPhone,
           note: note.trim(),
           timestamp: new Date().toISOString(),
+          ...(params.status === "help_requested" && { helpRequest: true }),
         }),
       });
       if (r.ok) {
         setNoteSubmitted(true);
+        try {
+          window.sessionStorage.setItem(
+            submitStorageKey(params.leadId, params.status, params.lo),
+            "1",
+          );
+        } catch {
+          /* ignore */
+        }
       } else {
         const data = await r.json().catch(() => ({}));
         setNoteError(true);
         setNoteErrorMessage(
           [data.error, data.detail].filter(Boolean).join(" — ") ||
-            `Request failed (${r.status})`
+            `Request failed (${r.status})`,
         );
       }
     } catch {
@@ -352,7 +316,7 @@ export default function DispositionPage() {
                 <p style={{ margin: 0, fontSize: 13, color: "#9CA3AF" }}>{cfg.label}</p>
               </div>
               <div style={{ textAlign: "right", flexShrink: 0, paddingLeft: 16 }}>
-                {statusFired && (
+                {noteSubmitted ? (
                   <div
                     style={{
                       background: "#16A34A",
@@ -362,25 +326,10 @@ export default function DispositionPage() {
                     }}
                   >
                     <span style={{ fontSize: 11, fontWeight: 700, color: "#fff" }}>
-                      ✓ Shape Updated
+                      ✓ Saved
                     </span>
                   </div>
-                )}
-                {statusError && (
-                  <div
-                    style={{
-                      background: "#DC2626",
-                      borderRadius: 8,
-                      padding: "6px 12px",
-                      display: "inline-block",
-                    }}
-                  >
-                    <span style={{ fontSize: 11, fontWeight: 700, color: "#fff" }}>
-                      ⚠ Sync Failed
-                    </span>
-                  </div>
-                )}
-                {!statusFired && !statusError && (
+                ) : (
                   <div
                     style={{
                       background: "#374151",
@@ -389,8 +338,7 @@ export default function DispositionPage() {
                       display: "inline-block",
                     }}
                   >
-                    <Spinner color="#9CA3AF" />
-                    <span style={{ fontSize: 11, color: "#9CA3AF" }}>Syncing...</span>
+                    <span style={{ fontSize: 11, color: "#9CA3AF" }}>Add your note below</span>
                   </div>
                 )}
               </div>
@@ -406,12 +354,7 @@ export default function DispositionPage() {
               }}
             >
               <p style={{ margin: 0, fontSize: 13, color: "#6D28D9", fontWeight: 500 }}>
-                ⚡ Two Shape fields updated simultaneously:
-                <br />
-                <span style={{ fontWeight: 400, color: "#7C3AED" }}>
-                  Lead Status → <strong>Contacted</strong> &nbsp;·&nbsp; Launch File Help
-                  Requests → <strong>Help Requested</strong>
-                </span>
+                ⚡ Help request — Shape status and help field update when you submit your note.
               </p>
             </div>
           )}

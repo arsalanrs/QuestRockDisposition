@@ -12,6 +12,7 @@
 
 const lead_id = inputData.lead_id;
 const rawName = inputData.accepted_by_name ?? inputData.zoom_who_answered ?? "";
+const calleePhoneRaw = inputData.callee_phone ?? inputData.callee_number ?? "";
 const SHAPE_API_KEY = inputData.shape_api_key;
 
 function normalizeName(s) {
@@ -53,13 +54,47 @@ const ENTRIES = [
     extension: 11819,
     aliases: ["Tyler Johnson"],
   },
+  {
+    leadOwnerId: 58,
+    extension: 11828,
+    phone10: "4708904801",
+    aliases: ["Gregory Bethea Jr", "Greg Bethea", "Gregory Bethea"],
+  },
+  {
+    leadOwnerId: 55,
+    extension: 11829,
+    phone10: "4706286772",
+    aliases: ["Zachary Davis", "Zack Davis", "Zach Davis", "Zachary"],
+  },
+  {
+    leadOwnerId: 52,
+    extension: 11827,
+    phone10: "4706105546",
+    aliases: ["Jason Friday", "Jason"],
+  },
 ];
 
 const lookup = new Map();
+const phoneLookup = new Map();
+const extensionLookup = new Map();
 for (const row of ENTRIES) {
   const displayName = row.aliases[0];
   for (const a of row.aliases) {
     lookup.set(normalizeName(a), { leadOwnerId: row.leadOwnerId, extension: row.extension, displayName });
+  }
+  if (row.phone10) {
+    phoneLookup.set(String(row.phone10).replace(/\D/g, "").slice(-10), {
+      leadOwnerId: row.leadOwnerId,
+      extension: row.extension,
+      displayName,
+    });
+  }
+  if (row.extension) {
+    extensionLookup.set(String(row.extension).replace(/\D/g, ""), {
+      leadOwnerId: row.leadOwnerId,
+      extension: row.extension,
+      displayName,
+    });
   }
 }
 
@@ -78,12 +113,21 @@ if (lead_id == null || lead_id === "") {
 }
 
 const key = normalizeName(rawName);
-const match = lookup.get(key);
+let match = lookup.get(key);
+
+if (!match && calleePhoneRaw) {
+  const digits = String(calleePhoneRaw).replace(/\D/g, "");
+  if (digits.length <= 6) {
+    match = extensionLookup.get(digits);
+  } else {
+    match = phoneLookup.get(digits.slice(-10));
+  }
+}
 
 if (!match) {
   return {
     success: false,
-    error: `No matching Shape user for answered-by name "${rawName}". Add an alias in ENTRIES if Zoom spelling differs.`,
+    error: `No matching Shape user for answered-by name "${rawName}" or callee phone "${calleePhoneRaw}". Add an alias in ENTRIES if Zoom spelling differs.`,
     normalized_input: key || "(empty)",
   };
 }

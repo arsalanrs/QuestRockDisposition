@@ -77,12 +77,44 @@ const LO_ROWS = [
     id: "tjohnson",
     display: "Tyler Johnson",
   },
+  {
+    keys: ["Gregory Bethea Jr", "Greg Bethea", "Gregory Bethea"],
+    email: "gbethea@questrock.com",
+    id: "gbethea",
+    display: "Gregory Bethea Jr",
+    phone10: "4708904801",
+    extension: "11828",
+  },
+  {
+    keys: ["Zachary Davis", "Zack Davis", "Zach Davis", "Zachary"],
+    email: "zdavis@questrock.com",
+    id: "zdavis",
+    display: "Zachary Davis",
+    phone10: "4706286772",
+    extension: "11829",
+  },
+  {
+    keys: ["Jason Friday", "Jason"],
+    email: "jfriday@questrock.com",
+    id: "jfriday",
+    display: "Jason Friday",
+    phone10: "4706105546",
+    extension: "11827",
+  },
 ];
 
 const loLookup = {};
+const loPhoneLookup = {};
+const loExtensionLookup = {};
 for (const row of LO_ROWS) {
   for (const k of row.keys) {
     loLookup[normalizeName(k)] = row;
+  }
+  if (row.phone10) {
+    loPhoneLookup[String(row.phone10).replace(/\D/g, "").slice(-10)] = row;
+  }
+  if (row.extension) {
+    loExtensionLookup[String(row.extension).replace(/\D/g, "")] = row;
   }
 }
 
@@ -93,9 +125,18 @@ const fn = String(
 const ln = String(inputData.lead_lastname || inputData.lastname || "").trim();
 const lead_phone = String(inputData.lead_phone || "").replace(/\D/g, "");
 const rawAnswerer = inputData.accepted_by_name || "";
+const calleePhone = inputData.callee_phone || inputData.callee_number || "";
 const base_url = String(inputData.base_url || "").replace(/\/$/, "");
 
-const lo = loLookup[normalizeName(rawAnswerer)];
+let lo = loLookup[normalizeName(rawAnswerer)];
+if (!lo && calleePhone) {
+  const digits = String(calleePhone).replace(/\D/g, "");
+  if (digits.length <= 6) {
+    lo = loExtensionLookup[digits];
+  } else {
+    lo = loPhoneLookup[digits.slice(-10)];
+  }
+}
 
 if (!base_url) {
   throw new Error('Map base_url (e.g. https://your-app.vercel.app) in Input Data');
@@ -105,7 +146,7 @@ if (!lead_id) {
 }
 if (!lo) {
   throw new Error(
-    `No LO email mapping for answered-by name "${rawAnswerer}". Add keys to LO_ROWS in this Code (same spelling Zoom sends).`
+    `No LO email mapping for answered-by name "${rawAnswerer}" or callee phone "${calleePhone}". Add keys to LO_ROWS in this Code (same spelling Zoom sends).`
   );
 }
 
