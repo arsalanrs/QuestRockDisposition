@@ -9,6 +9,10 @@ function submitStorageKey(leadId, status, lo) {
   return `shapeDispositionSubmit:v1:${leadId}:${status}:${lo}`;
 }
 
+function statusStorageKey(leadId, status, lo) {
+  return `shapeDispositionStatus:v1:${leadId}:${status}:${lo}`;
+}
+
 const STATUS_MAP = {
   advanced: {
     label: "Advanced",
@@ -113,6 +117,9 @@ export default function DispositionPage() {
   const [noteError, setNoteError] = useState(false);
   const [noteErrorMessage, setNoteErrorMessage] = useState("");
   const [noteLoading, setNoteLoading] = useState(false);
+  const [statusSyncing, setStatusSyncing] = useState(false);
+  const [statusSynced, setStatusSynced] = useState(false);
+  const [statusSyncError, setStatusSyncError] = useState("");
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
@@ -126,14 +133,69 @@ export default function DispositionPage() {
       loName: p.get("loName") || LO_LOOKUP[lo] || p.get("lo") || "Unknown LO",
     };
     setParams(next);
-    const key = submitStorageKey(next.leadId, next.status, next.lo);
-    if (typeof window !== "undefined" && window.sessionStorage.getItem(key) === "1") {
+    const submitKey = submitStorageKey(next.leadId, next.status, next.lo);
+    if (typeof window !== "undefined" && window.sessionStorage.getItem(submitKey) === "1") {
       setNoteSubmitted(true);
     }
   }, []);
 
+  useEffect(() => {
+    if (!params) return;
+    const statusKey = statusStorageKey(params.leadId, params.status, params.lo);
+    if (typeof window !== "undefined" && window.sessionStorage.getItem(statusKey) === "1") {
+      setStatusSynced(true);
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      setStatusSyncing(true);
+      setStatusSyncError("");
+      try {
+        const r = await fetch(API_SUBMIT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            leadId: params.leadId,
+            status: params.status,
+            lo: params.lo,
+            loName: params.loName,
+            leadName: params.leadName,
+            leadPhone: params.leadPhone,
+            note: "",
+            timestamp: new Date().toISOString(),
+            ...(params.status === "help_requested" && { helpRequest: true }),
+          }),
+        });
+        if (cancelled) return;
+        if (r.ok) {
+          try {
+            window.sessionStorage.setItem(statusKey, "1");
+          } catch {
+            /* ignore */
+          }
+          setStatusSynced(true);
+        } else {
+          const data = await r.json().catch(() => ({}));
+          setStatusSyncError(
+            [data.error, data.detail?.shape_sync?.error].filter(Boolean).join(" — ") ||
+              `Shape sync failed (${r.status})`,
+          );
+        }
+      } catch {
+        if (!cancelled) setStatusSyncError("Network error syncing status to Shape.");
+      } finally {
+        if (!cancelled) setStatusSyncing(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [params]);
+
   const handleSubmit = async () => {
-    if (!note.trim() || noteSubmitted || noteLoading || !params) return;
+    if (noteSubmitted || noteLoading || !params) return;
     setNoteLoading(true);
     setNoteError(false);
     setNoteErrorMessage("");
@@ -430,6 +492,19 @@ export default function DispositionPage() {
             <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: cfg.text }}>
               Status set to: <strong>{cfg.label}</strong>
             </p>
+            {statusSyncing ? (
+              <p style={{ margin: "4px 0 0", fontSize: 12, color: cfg.text }}>
+                <Spinner color={cfg.color} /> Updating Shape CRM…
+              </p>
+            ) : statusSynced ? (
+              <p style={{ margin: "4px 0 0", fontSize: 12, color: cfg.text }}>
+                ✓ Status saved in Shape CRM
+              </p>
+            ) : statusSyncError ? (
+              <p style={{ margin: "4px 0 0", fontSize: 12, color: "#B91C1C" }}>
+                {statusSyncError}
+              </p>
+            ) : null}
           </div>
 
           <div style={{ padding: "28px 36px 32px" }}>
@@ -499,18 +574,18 @@ export default function DispositionPage() {
                 className="submit-btn"
                 type="button"
                 onClick={handleSubmit}
-                disabled={!note.trim() || noteLoading}
+                disabled={noteSubmitted || noteLoading}
                 style={{
                   marginTop: 12,
                   width: "100%",
                   padding: "15px 20px",
-                  background: note.trim() ? cfg.color : "#E5E7EB",
-                  color: note.trim() ? "#fff" : "#9CA3AF",
+                  background: noteSubmitted ? "#E5E7EB" : cfg.color,
+                  color: noteSubmitted ? "#9CA3AF" : "#fff",
                   border: "none",
                   borderRadius: 10,
                   fontSize: 14,
                   fontWeight: 700,
-                  cursor: note.trim() ? "pointer" : "not-allowed",
+                  cursor: noteSubmitted ? "not-allowed" : "pointer",
                   letterSpacing: 0.3,
                   display: "flex",
                   alignItems: "center",
@@ -519,7 +594,7 @@ export default function DispositionPage() {
                 }}
               >
                 {noteLoading && <Spinner color="#fff" />}
-                {noteLoading ? "Saving to Shape..." : "Save Note to Shape CRM"}
+                {noteLoading ? "Saving to Shape..." : "Save to Shape CRM"}
               </button>
             )}
 
